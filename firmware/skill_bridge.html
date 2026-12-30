@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>LabPatrol AI Edge Gallery Skill Bridge</title>
+</head>
+<body>
+<script>
+const LABPATROL_BASE_URL = "http://192.168.1.82:8080";
+const REQUEST_TIMEOUT_MS = 4000;
+
+const ALLOWED_DESKS  = new Set(["desk_1", "desk_2", "desk_3", "desk_4"]);
+const ALLOWED_LEDS   = new Set(["idle", "patrol", "thinking", "alert"]);
+const ALLOWED_SOUNDS = new Set(["ack_chime", "warn_power", "all_clear"]);
+
+async function patrolGet(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(LABPATROL_BASE_URL + path, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+window.ai_edge_gallery_get_result = async function(data) {
+  try {
+    const cmd = typeof data === "string" ? JSON.parse(data) : data;
+    if (!cmd || typeof cmd !== "object" || typeof cmd.action !== "string") {
+      throw new Error("Command must be a JSON object with an action field");
+    }
+    switch (cmd.action) {
+      case "status": return JSON.stringify({ ok: true, result: await patrolGet("/status") });
+      case "look":   return JSON.stringify({ ok: true, result: await patrolGet("/look") });
+      case "stop":   return JSON.stringify({ ok: true, result: await patrolGet("/stop") });
+      case "patrol":
+        if (!ALLOWED_DESKS.has(cmd.desk)) throw new Error("Unsupported desk target");
+        return JSON.stringify({ ok: true, result: await patrolGet("/patrol/" + encodeURIComponent(cmd.desk)) });
+      case "led":
+        if (!ALLOWED_LEDS.has(cmd.value)) throw new Error("Unsupported LED mode");
+        return JSON.stringify({ ok: true, result: await patrolGet("/led/" + encodeURIComponent(cmd.value)) });
+      case "play":
+        if (!ALLOWED_SOUNDS.has(cmd.value)) throw new Error("Unsupported sound ID");
+        return JSON.stringify({ ok: true, result: await patrolGet("/play/" + encodeURIComponent(cmd.value)) });
+      default:
+        throw new Error("Unknown LabPatrol action: " + cmd.action);
+    }
+  } catch (err) {
+    const msg = err && err.name === "AbortError" ? "LabPatrol request timed out (4000ms)" : String(err.message || err);
+    return JSON.stringify({ ok: false, error: msg });
+  }
+};
+</script>
+</body>
+</html>
