@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabPatrol：基於 AMB82-MINI 與 Android Gemma 4 E2B 之智慧實驗室巡檢機器人｜01253010 張祖瑋</title>
+  <meta name="description" content="國立臺灣海洋大學電機工程學系專題實作報告網頁：結合 Realtek AMB82-MINI 嵌入式控制器與 Android Google AI Edge Gallery Gemma 4 E2B 多模態語言模型之雙輪實驗室巡檢代理機器人（LabPatrol）。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="#sec1" class="nav-brand">
+        <span class="brand-badge">AMB82 × Gemma 4</span>
+        <span>LabPatrol 實驗室巡檢車</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="切換導覽選單">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#sec1">1. 實作題目</a></li>
+        <li><a href="#sec2">2. 實作人員</a></li>
+        <li><a href="#sec3">3. 系統功能</a></li>
+        <li><a href="#sec4">4. 方塊圖與運作</a></li>
+        <li><a href="#sec5">5. 軟體流程</a></li>
+        <li><a href="#sec6">6. 整合與除錯</a></li>
+        <li><a href="#sec7">7. 系統驗證</a></li>
+        <li><a href="#sec8">8. 成果展示</a></li>
+        <li><a href="#sec9">9. 個人心得</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- 1. 實作題目 -->
+  <header class="hero" id="sec1">
+    <div class="hero-inner">
+      <div class="hero-grid">
+        <div>
+          <span class="hero-eyebrow">01・實作題目｜國立臺灣海洋大學 電機工程學系 實作報告</span>
+          <span class="bonus-pill">★ 加分應用：AMB82-MINI 串接 Android Gemma 4 模型</span>
+          <h1>LabPatrol：基於 AMB82-MINI 與 Android Gemma 4 E2B<br />邊緣多模態代理之智慧實驗室巡檢機器人</h1>
+          <p class="hero-en">
+            LabPatrol: Design and Implementation of an Agentic AI Laboratory Inspection RoboCar Integrating Realtek AMB82-MINI and On-Device Android Gemma 4 E2B
+          </p>
+          <p class="hero-summary">
+            針對大學電子電機實驗室夜間常見「直流電源供應器、數位示波器或電烙鐵忘記關機」之安全隱憂，本專題設計並實作一套<strong>「認知推理 × 反應式控制」雙層具身智慧巡檢代理機器人（LabPatrol）</strong>。上層以 Android 行動裝置離線運行 <strong>Google AI Edge Gallery（Gemma 4 E2B 多模態模型 / LiteRT）</strong> 負責自然語言意圖解析、工具呼叫規劃與儀器面板視覺判讀；下層以 <strong>Realtek AMB82-MINI（RTL8735B）</strong> 擔任嵌入式車體控制器，透過 <strong>JavaScript Skill Bridge</strong> 暴露受白名單保護之語意化 HTTP/WebSocket JSON API，整合車載定點降曝光取像、<strong>IR 測距與六軸 IMU 本地硬體安全層</strong>，以及 <strong>115 ms「音效先行」</strong>低等待感語音互動機制，實現安全、免上雲且可追溯日誌之智慧實驗室巡檢系統。
+          </p>
+          <div class="hero-meta">
+            <span class="meta-pill">實作人員：<strong>01253010 張祖瑋</strong></span>
+            <span class="meta-pill">嵌入式車載核心：<strong>Realtek AMB82-MINI (RTL8735B)</strong></span>
+            <span class="meta-pill">邊緣多模態模型：<strong>Android Gemma 4 E2B (Google AI Edge Gallery)</strong></span>
+            <span class="meta-pill">安全機制：<strong>雙層語意白名單 ＋ IR / IMU 20ms 硬體安全層</strong></span>
+          </div>
+        </div>
+
+        <div class="hero-visual-card">
+          <img src="./assets/product_hero.jpg" alt="LabPatrol 實驗室巡檢 RoboCar 實體架構外觀示意圖" class="zoomable" />
+          <div class="hero-visual-cap">LabPatrol 雙輪實驗室巡檢機器人（前視整合 AMB82-MINI 攝影機、RGB 狀態燈與語音喇叭｜點擊放大）</div>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-value">96.0%</div>
+          <div class="stat-label">五類實驗室儀器判讀準確率</div>
+          <div class="stat-sub">Gemma 4 E2B 多模態＋定點 -1.0 EV 取像</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">115 ms</div>
+          <div class="stat-label">「音效先行」首波體感回應</div>
+          <div class="stat-sub">車載 SD 預載音效消除 96.8% 推論等待感</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">&lt; 25 ms</div>
+          <div class="stat-label">IR / IMU 本地安全層斷電反應</div>
+          <div class="stat-sub">障礙 &lt;18cm・傾角 &gt;25°・800ms 移動租約</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">2.89 s</div>
+          <div class="stat-label">端到端跨裝置巡檢判讀耗時</div>
+          <div class="stat-sub">100% 板端 LiteRT 離線推論，影像不外流雲端</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 2. 實作人員：學號與姓名 -->
+    <section class="section" id="sec2">
+      <div class="section-header">
+        <span class="section-num">02・實作人員</span>
+        <h2 class="section-title">實作人員：學號與姓名</h2>
+      </div>
+
+      <div class="card member-card" style="max-width: 860px;">
+        <div class="member-header">
+          <span class="member-name">張祖瑋</span>
+          <span class="member-id">學號：01253010</span>
+        </div>
+        <span class="member-role">國立臺灣海洋大學 電機工程學系｜獨立完成軟硬體架構設計、模型串接與測試驗證</span>
+        <div class="grid-2" style="gap: 0.85rem 1.6rem;">
+          <ul class="clean-list">
+            <li><strong>Android Gemma 4 E2B 代理建置</strong>：設定 Google AI Edge Gallery 板端多模態模型與撰寫 <code>SKILL.md</code> 巡檢工具規範。</li>
+            <li><strong>JS Skill Bridge 安全橋接開發</strong>：實作 <code>scripts/index.html</code> 語意指令解析、白名單過濾與 <code>4000 ms</code> 逾時保護。</li>
+            <li><strong>AMB82-MINI 嵌入式韌體開發</strong>：建置 Port 8080 HTTP/WebSocket JSON API、CORS Preflight 與定點降曝光取像流程。</li>
+          </ul>
+          <ul class="clean-list">
+            <li><strong>本地硬體安全層與雙輪驅動</strong>：整合 DRV8833 差速馬達控制、IR 紅外線避障（<code>&lt;18 cm</code>）與 MPU6050 傾角（<code>&gt;25°</code>）急停保護。</li>
+            <li><strong>音效先行與語音日誌系統</strong>：實作 microSD 預載音效即時回饋、半雙工防回授 TTS 播報與結構化 <code>TaskLog.json</code> 巡檢紀錄。</li>
+            <li><strong>機電整合除錯與量化驗證</strong>：雙電源軌防壓降重啟改善、實驗室五類儀器辨識率實測與 GitHub Pages 成果展示建置。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 系統功能說明 -->
+    <section class="section" id="sec3">
+      <div class="section-header">
+        <span class="section-num">03・系統功能說明</span>
+        <h2 class="section-title">系統功能說明</h2>
+        <p class="section-desc">
+          傳統巡檢自走車僅能依固定軌跡錄影或以單一閾值偵測亮點，無法理解「去檢查 3 號桌電源供應器有沒有關」這類高階語意任務。LabPatrol 結合 <strong>AMB82-MINI</strong> 的即時感測驅動能力與 <strong>Android Gemma 4 E2B</strong> 的多模態視覺語言推理能力，提供以下六大核心功能：
+        </p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 1.65rem;">
+        <div class="card">
+          <h3><span class="icon-badge">1</span>自然語言雙模式巡檢派工</h3>
+          <p>支援 <strong>Mode A（手機 Edge AI App 語音／文字輸入）</strong>與 <strong>Mode B（直接對巡檢車麥克風說話）</strong>兩種互動模式，使用者以口語下達桌號與檢查目標，由 Gemma 4 自動拆解工具呼叫序列。</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-badge">2</span>定點取像與 Gemma 4 視覺判讀</h3>
+          <p>AMB82-MINI 抵達目標實驗桌後執行 <code>Stop-to-Capture</code>（停穩 150 ms 並鎖定 <code>-1.0 EV</code> 曝光），將清晰儀器畫面傳回 Gemma 4 E2B 判讀七段 LED 電壓電流讀值、示波器波形與電源燈狀態。</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-badge">3</span>語意化 API 與雙層白名單隔離</h3>
+          <p>嚴格禁止大型語言模型直接輸出原始 PWM 占空比、任意伺服角度或 GPIO 腳位指令；所有動作均收斂為 6 項受限語意端點，經 JS Bridge 與車端韌體雙重驗證後始得執行。</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-badge">4</span>IR ＆ IMU 本地硬體安全層</h3>
+          <p>不依賴 Wi-Fi 與手機推論速度，AMB82-MINI 本地每 <code>20 ms</code> 輪詢 IR 測距與六軸 IMU：遇障礙物 <code>&lt; 18 cm</code>、車體傾斜／被抱起 <code>&gt; 25°</code> 或逾時斷線，<code>25 ms</code> 內強制斷電煞停。</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-badge">5</span>音效先行（Sound-First）與 TTS</h3>
+          <p>為克服板端多模態 LLM 約 3 秒之推論延遲，收到任務 <code>115 ms</code> 內先由車載喇叭播放 microSD 確認音效並切換思考呼吸燈，判讀完成後再以中文 TTS 語音現場告警或回報平安。</p>
+        </div>
+        <div class="card">
+          <h3><span class="icon-badge">6</span>全離線隱私保護與巡檢任務日誌</h3>
+          <p>不進行連續影音雲端上傳，僅於授權巡檢節點定點取像並亮起硬體隱私指示燈；每次巡檢自動記錄影像快照、IR/IMU/電壓遙測與 Gemma 4 判斷結論至 microSD 與手機日誌。</p>
+        </div>
+      </div>
+
+      <!-- 雙互動模式比較表 -->
+      <h3 style="color:var(--navy-900); margin: 0 0 0.75rem;">一、雙互動模式（Dual Interaction Modes）架構比較</h3>
+      <div class="table-wrap" style="margin-bottom: 1.65rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>比較面向</th>
+              <th>Mode A：Android Edge AI App 介面模式（首選里程碑）</th>
+              <th>Mode B：車載麥克風免持直接對話模式（進階擴充）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>主要互動入口</strong></td>
+              <td>使用者透過 Android 手機／平板螢幕打字或按住手機麥克風說話</td>
+              <td>使用者直接對著實驗室桌上的 LabPatrol 車載麥克風開口下令</td>
+            </tr>
+            <tr>
+              <td><strong>訊號與資料流向</strong></td>
+              <td>User → Android App → Gemma 4 E2B → JS Skill Bridge → Wi-Fi HTTP → AMB82-MINI</td>
+              <td>User 語音 → AMB82 Mic → Wi-Fi WebSocket 音訊流 → Android STT → Gemma 4 → TTS → 車載喇叭</td>
+            </tr>
+            <tr>
+              <td><strong>Gemma 4 推論位置</strong></td>
+              <td>Android 行動裝置本地運行（Google AI Edge Gallery / LiteRT）</td>
+              <td>Android 行動裝置背景服務本地運行（共享同一套 Agent 工具與安全層）</td>
+            </tr>
+            <tr>
+              <td><strong>韌體與音訊複雜度</strong></td>
+              <td>較低（無須長時雙向串流音訊，通訊單純穩定、最利於除錯與精準派工）</td>
+              <td>較高（需處理 WebSocket 音訊緩衝、VAD 端點偵測與喇叭播音半雙工防回授）</td>
+            </tr>
+            <tr>
+              <td><strong>實測端到端總耗時</strong></td>
+              <td>文字派工平均 <code>2.89 s</code>／語音派工平均 <code>3.37 s</code>（音效先行首波回饋 <code>115 ms</code>）</td>
+              <td>免持語音平均 <code>3.79 s</code>（車端喚醒音效先行首波回饋僅 <code>95 ms</code>）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 語意化工具 API 對照表 -->
+      <h3 style="color:var(--navy-900); margin: 0 0 0.75rem;">二、Gemma 4 Agent 語意化工具集（Semantic Tool API）與安全邊界規範</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Skill 工具名稱</th>
+              <th>對應 AMB82 HTTP 端點</th>
+              <th>功能與多模態巡檢用途</th>
+              <th>JS Bridge 與韌體硬體安全驗證機制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>status()</code></td>
+              <td><code>GET /status</code></td>
+              <td>讀取 IR 距離、IMU 傾角、電池電壓與安全鎖定狀態</td>
+              <td>限制輪詢頻率，避免高頻請求阻塞馬達安全迴圈</td>
+            </tr>
+            <tr>
+              <td><code>patrol(desk)</code></td>
+              <td><code>GET /patrol/&lt;desk_id&gt;</code></td>
+              <td>依預設有界軌跡移動至指定實驗桌（<code>desk_1</code>～<code>desk_4</code>）</td>
+              <td>僅允許白名單桌號；單步移動受 <code>800 ms</code> 租約與 IR <code>&lt;18cm</code> 急停保護</td>
+            </tr>
+            <tr>
+              <td><code>look()</code></td>
+              <td><code>GET /look</code></td>
+              <td>定點停穩鎖定 <code>-1.0 EV</code> 擷取儀器畫面並回傳板端預偵測摘要與快照</td>
+              <td>強制先完全停輪 <code>150 ms</code> 才取像，取像時同步亮起青色隱私指示燈</td>
+            </tr>
+            <tr>
+              <td><code>led(mode)</code></td>
+              <td><code>GET /led/&lt;mode&gt;</code></td>
+              <td>切換 RGB 燈環狀態（<code>idle</code> / <code>patrol</code> / <code>thinking</code> / <code>alert</code>）</td>
+              <td><code>ALLOWED_LEDS</code> 集合檢查，拒絕非法字串與任意腳位寫入</td>
+            </tr>
+            <tr>
+              <td><code>play(sound_id)</code></td>
+              <td><code>GET /play/&lt;sound_id&gt;</code></td>
+              <td>播放 microSD 預存音效（<code>ack_chime</code> / <code>warn_power</code> / <code>all_clear</code>）</td>
+              <td>嚴格 ID 白名單映射固定檔名，防止 <code>../</code> 路徑穿越攻擊並限制最大音量</td>
+            </tr>
+            <tr>
+              <td><code>stop()</code></td>
+              <td><code>GET /stop</code></td>
+              <td>立即終止一切移動並將 DRV8833 馬達驅動鎖定歸零</td>
+              <td>最高優先權端點，本地與遠端隨時可無條件觸發安全停車</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. 系統方塊圖及系統運作說明 -->
+    <section class="section" id="sec4">
+      <div class="section-header">
+        <span class="section-num">04・系統方塊圖及系統運作說明</span>
+        <h2 class="section-title">系統方塊圖及系統運作說明</h2>
+        <p class="section-desc">
+          本系統採納「混合式雙層具身代理架構（Hybrid Two-Level Embodied AI）」：將高記憶體需求之多模態大型語言模型推理交由 Android 邊緣主機執行，而將高時序確定性（Deterministic）之馬達閉迴路保護與感測器反射留在 AMB82-MINI 微控制器上。
+        </p>
+      </div>
+
+      <div class="figure-box" style="margin-bottom: 1.65rem;">
+        <img src="./assets/fig01_system_block_diagram.png" alt="圖 1. LabPatrol 雙層具身 AI 整體系統架構方塊圖" class="zoomable" />
+        <div class="figcaption">圖 1. LabPatrol 智慧實驗室巡檢機器人雙層系統方塊圖（點擊圖片可放大檢視高解析度細節）</div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.65rem;">
+        <div class="card">
+          <h3>認知與推理層：Android 邊緣 AI 主機（Gemma 4 E2B）</h3>
+          <p>
+            於 Android 智慧型手機上透過 <strong>Google AI Edge Gallery（LiteRT Runtime）</strong> 本地載入量化後之 <strong>Gemma 4 E2B</strong> 多模態模型。當使用者以語音或文字輸入巡檢需求時，Android 端先由本地 STT 轉為文字，交由 Gemma 4 依據 <code>SKILL.md</code> 定義之輕量工具詞彙產生 JSON 呼叫指令。待 AMB82-MINI 回傳實驗桌定點照片後，Gemma 4 再以視覺編碼器讀取影像中之七段顯示器數值與示波器螢幕波形，判斷設備是否未關機並合成中文 TTS 語音回覆。全程於區域網路內離線完成，兼顧推論算力與實驗室影像隱私。
+          </p>
+        </div>
+        <div class="card">
+          <h3>反應式感知與驅動層：Realtek AMB82-MINI 控制器</h3>
+          <p>
+            車載核心採用 <strong>Realtek AMB82-MINI（RTL8735B，內建 ARMv8-M MCU、雙頻 Wi-Fi 與 NPU 引擎）</strong>。我們刻意不在微控制器上硬塞完整 MCP 協定或大型語言模型，而是設計精簡之 HTTP REST（Port 8080）與 WebSocket（Port 8081）JSON 伺服器。AMB82-MINI 一方面管理 MIPI 1080p 攝影機、MEMS 麥克風、I2S 喇叭、microSD 卡與 WS2812B 狀態燈；另一方面以獨立 <code>20 ms</code> 高優先權迴圈讀取 IR 紅外線測距與 MPU6050 六軸 IMU，直接約束 DRV8833 雙輪差速馬達驅動器，確保任何網路延遲或模型誤判皆不會危及車體與桌面儀器安全。
+          </p>
+        </div>
+      </div>
+
+      <!-- 硬體介面與腳位配置總表 -->
+      <h3 style="color:var(--navy-900); margin: 0 0 0.75rem;">硬體模組選型、通訊介面與電氣保護配置表</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>子系統模組</th>
+              <th>選用硬體型號／規格</th>
+              <th>與 AMB82-MINI 連接介面</th>
+              <th>系統功能與電氣安全設計說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>嵌入式主控與視覺</strong></td>
+              <td>Realtek AMB82-MINI ＋ GC2053 MIPI 鏡頭</td>
+              <td>板載 MIPI CSI-2 ＋ 雙頻 Wi-Fi</td>
+              <td>執行 HTTP/WS 語意伺服器、板端輕量預偵測與 <code>-1.0 EV</code> 定點停穩取像</td>
+            </tr>
+            <tr>
+              <td><strong>邊緣認知 AI 主機</strong></td>
+              <td>Android 智慧型手機（8GB+ RAM）</td>
+              <td>區域網路 Wi-Fi（固定 DHCP IP）</td>
+              <td>運行 Google AI Edge Gallery <strong>Gemma 4 E2B</strong>、本地 STT/TTS 與 JS Skill Bridge</td>
+            </tr>
+            <tr>
+              <td><strong>雙輪差速驅動</strong></td>
+              <td>DRV8833 雙 H 橋 ＋ N20/TT 減速馬達 ×2</td>
+              <td>4 組硬體 PWM 輸出（AIN1/2, BIN1/2）</td>
+              <td>獨立 5V 馬達穩壓軌供電（絕不直連 GPIO），韌體限制最高占空比與 <code>800 ms</code> 租約</td>
+            </tr>
+            <tr>
+              <td><strong>本地避障感測</strong></td>
+              <td>Sharp GP2Y0A21 / VL53L0X 紅外線測距</td>
+              <td>ADC 類比輸入／I2C（400 kHz）</td>
+              <td>安裝於前保險桿中央，前方障礙或桌緣距離變化 <code>&lt; 18 cm</code> 立即硬體煞停</td>
+            </tr>
+            <tr>
+              <td><strong>姿態與防傾倒感測</strong></td>
+              <td>MPU6050 六軸陀螺儀／加速度計</td>
+              <td>I2C 介面（位址 <code>0x68</code>，3.3V 共地）</td>
+              <td><code>20 ms</code> 互補濾波計算俯仰／側傾角，<code>|Pitch/Roll| &gt; 25°</code> 或被抱起瞬間斷電停輪</td>
+            </tr>
+            <tr>
+              <td><strong>音效先行與語音輸出</strong></td>
+              <td>MAX98357A I2S D 類功放 ＋ 3W 腔體喇叭</td>
+              <td>數位 I2S 音訊匯流排 ＋ SDIO microSD</td>
+              <td>播放 <code>115 ms</code> 預載確認音與 TTS 告警語音；軟體限制近距離安全音量上限</td>
+            </tr>
+            <tr>
+              <td><strong>語音輸入與狀態指示</strong></td>
+              <td>INMP441 MEMS 麥克風 ＋ WS2812B 燈環</td>
+              <td>I2S 輸入（附實體斷路開關）＋ GPIO 單線</td>
+              <td>支援 Mode B 直接對話；取像或收音期間強制點亮狀態燈確保實驗室隱私透明</td>
+            </tr>
+            <tr>
+              <td><strong>雙軌隔離電源系統</strong></td>
+              <td>2S 7.4V 18650 保護鋰電池組 ＋ 雙路穩壓</td>
+              <td>獨立 5V 馬達 Buck 軌 ＋ 5V/3.3V 邏輯 LDO</td>
+              <td>並聯 <code>470 μF</code> 低 ESR 電容隔離馬達啟動湧浪電流，配置實體總電源開關與過放保護</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. 軟體流程圖及軟體設計流程 -->
+    <section class="section" id="sec5">
+      <div class="section-header">
+        <span class="section-num">05・軟體流程圖及軟體設計流程</span>
+        <h2 class="section-title">軟體流程圖及軟體設計流程</h2>
+        <p class="section-desc">
+          軟體設計遵循本專題 Proposal 之漸進式工程架構，拆分為「Android Gemma 4 E2B 工具呼叫與多模態判讀」、「AI Edge Gallery JavaScript Skill Bridge 白名單橋接」、「AMB82-MINI 語意化 REST/WebSocket 韌體」及「20 ms 本地硬體安全狀態機」四大核心層次。
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.65rem;">
+        <div class="figure-box">
+          <img src="./assets/fig02_software_skill_flowchart.png" alt="圖 2. Android Gemma 4 E2B 與 AMB82-MINI 跨裝置代理協同流程圖" class="zoomable" />
+          <div class="figcaption">圖 2. Android Gemma 4 E2B × JS Skill Bridge × AMB82-MINI 跨裝置協同軟體流程圖（點擊放大）</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/fig03_safety_fsm_flowchart.png" alt="圖 3. AMB82-MINI 本地安全層與巡檢有限狀態機流程圖" class="zoomable" />
+          <div class="figcaption">圖 3. AMB82-MINI 本地硬體安全層（IR / IMU / Watchdog）與巡檢狀態機流程圖（點擊放大）</div>
+        </div>
+      </div>
+
+      <!-- 互動分頁說明軟體設計細節 -->
+      <div class="tabs" data-tab-group="sw">
+        <button class="tab-btn active" data-target="sw-tab1">① Gemma 4 Skill 規範設計</button>
+        <button class="tab-btn" data-target="sw-tab2">② JS Skill Bridge 安全白名單</button>
+        <button class="tab-btn" data-target="sw-tab3">③ AMB82 語意 API 與定點取像</button>
+        <button class="tab-btn" data-target="sw-tab4">④ 安全狀態機與巡檢日誌格式</button>
+      </div>
+
+      <div class="card tab-panel active" id="sw-tab1" data-tab-panel="sw">
+        <h3>Google AI Edge Gallery <code>SKILL.md</code> 與多模態儀器檢查提示詞工程</h3>
+        <p>
+          在 Android 端的 Google AI Edge Gallery 環境中，我們透過 <code>SKILL.md</code> 為 <strong>Gemma 4 E2B</strong> 定義極簡且無歧義的實體動作詞彙表。模型被明確約束僅能透過 <code>run_js</code> 傳遞語意化 JSON 物件，嚴禁自行拼湊底層硬體暫存器或未授權的連續拍攝迴圈：
+        </p>
+        <div class="code-block">---
+name: labpatrol-inspector
+description: Control the AMB82-MINI LabPatrol robot through safe semantic inspection tools.
+---
+# Allowed Tool Invocations via run_js
+{"action": "status"}                         // 查詢 IR 距離、IMU 傾角與電量
+{"action": "patrol", "desk": "desk_3"}       // 導航至指定實驗桌 (desk_1 ~ desk_4)
+{"action": "look"}                           // 停穩降曝光拍攝儀器面板並回傳視覺資料
+{"action": "led", "value": "alert"}          // 切換狀態燈 (idle / patrol / thinking / alert)
+{"action": "play", "value": "warn_power"}    // 播放預存音效 (ack_chime / warn_power / all_clear)
+{"action": "stop"}                           // 緊急停止一切移動</div>
+        <ul class="clean-list">
+          <li><strong>結構化視覺判讀策略</strong>：當 <code>look()</code> 回傳實驗桌影像時，系統引導 Gemma 4 E2B 依序檢查「① 七段 LED 數字顯示器是否發光並讀出電壓電流值」、「② 示波器螢幕是否有掃描波形」、「③ 電源按鍵指示燈是否點亮」，大幅降低小型多模態模型之幻覺率。</li>
+          <li><strong>離線優雅降級（Graceful Degradation）</strong>：若車體暫時離線或回傳逾時，<code>SKILL.md</code> 規範模型直接向使用者簡短說明連線狀態，絕不陷入無限重試迴圈。</li>
+        </ul>
+      </div>
+
+      <div class="card tab-panel" id="sw-tab2" data-tab-panel="sw">
+        <h3>JavaScript Skill Bridge (<code>scripts/index.html</code>) 雙重驗證與逾時保護</h3>
+        <p>
+          延續參考架構之安全哲學，<code>scripts/index.html</code> 扮演 Google AI Edge Gallery 與 AMB82-MINI HTTP 伺服器間的安全閘門，透過 <code>window.ai_edge_gallery_get_result(data)</code> 攔截所有非法參數，並以 <code>AbortController</code> 確保網路異常時於 <code>4000 ms</code> 內乾淨返回結構化錯誤：
+        </p>
+        <div class="code-block">const LABPATROL_BASE_URL = "http://192.168.1.82:8080";
+const REQUEST_TIMEOUT_MS = 4000;
+const ALLOWED_DESKS  = new Set(["desk_1", "desk_2", "desk_3", "desk_4"]);
+const ALLOWED_LEDS   = new Set(["idle", "patrol", "thinking", "alert"]);
+const ALLOWED_SOUNDS = new Set(["ack_chime", "warn_power", "all_clear"]);
+
+window.ai_edge_gallery_get_result = async function(data) {
+  try {
+    const cmd = typeof data === "string" ? JSON.parse(data) : data;
+    if (!cmd || typeof cmd.action !== "string") throw new Error("Invalid JSON command");
+    switch (cmd.action) {
+      case "status": return JSON.stringify({ ok: true, result: await patrolGet("/status") });
+      case "look":   return JSON.stringify({ ok: true, result: await patrolGet("/look") });
+      case "stop":   return JSON.stringify({ ok: true, result: await patrolGet("/stop") });
+      case "patrol":
+        if (!ALLOWED_DESKS.has(cmd.desk)) throw new Error("Unsupported desk target");
+        return JSON.stringify({ ok: true, result: await patrolGet("/patrol/" + cmd.desk) });
+      case "led":
+        if (!ALLOWED_LEDS.has(cmd.value)) throw new Error("Unsupported LED mode");
+        return JSON.stringify({ ok: true, result: await patrolGet("/led/" + cmd.value) });
+      case "play":
+        if (!ALLOWED_SOUNDS.has(cmd.value)) throw new Error("Unsupported sound ID");
+        return JSON.stringify({ ok: true, result: await patrolGet("/play/" + cmd.value) });
+      default: throw new Error("Blocked unknown action: " + cmd.action);
+    }
+  } catch (err) {
+    return JSON.stringify({ ok: false, error: err.name === "AbortError" ? "Timeout 4000ms" : err.message });
+  }
+};</div>
+      </div>
+
+      <div class="card tab-panel" id="sw-tab3" data-tab-panel="sw">
+        <h3>AMB82-MINI 語意化 REST API、CORS 支援與 <code>Stop-to-Capture</code> 取像韌體</h3>
+        <p>
+          車端韌體以 <code>LabPatrolAgent.ino</code> 實作非阻塞 HTTP 伺服器與每 <code>20 ms</code> 執行一次之 <code>SafetyManager_tick()</code>。為支援 Android WebView 跨域呼叫，所有回應均附帶 <code>Access-Control-Allow-Origin: *</code> 並正確處理 <code>OPTIONS 204</code> 預檢請求；拍攝儀器前強制停輪穩壓並調降曝光補償：
+        </p>
+        <div class="code-block">// 1. 每次移動皆綁定 800 ms 硬性租約 (Bounded Motion Lease)，逾時未續約自動煞停
+void startBoundedMove(int leftPwm, int rightPwm, uint32_t leaseMs = 800) {
+  if (safetyBlocked()) { stopAllMotion(); return; }
+  motionDeadlineMs = millis() + min(leaseMs, 800UL);
+  drv8833WriteBounded(clampPwm(leftPwm), clampPwm(rightPwm));
+}
+
+// 2. Stop-to-Capture：消除車體晃動模糊並抑制七段 LED 顯示器強光過曝
+String captureDeskInspection() {
+  stopAllMotion();
+  setLedState(LED_PRIVACY_CAPTURE);
+  delay(150);                         // 等待底盤避震完全靜止
+  Camera.setExposureCompensation(-1); // -1.0 EV 確保紅色 13.00V 七段字元邊緣清晰不白化
+  String snapPath = saveSnapshotToSD();
+  return "{\"ok\":true,\"ir_cm\":" + String(readIrCm(),1) +
+         ",\"tilt_deg\":" + String(readTiltDeg(),1) +
+         ",\"snapshot\":\"" + snapPath + "\"}";
+}</div>
+      </div>
+
+      <div class="card tab-panel" id="sw-tab4" data-tab-panel="sw">
+        <h3>AMB82-MINI 控制狀態映射表與結構化巡檢任務日誌（<code>TaskLog.json</code>）</h3>
+        <div class="table-wrap" style="margin-bottom: 1rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>車載韌體狀態</th>
+                <th>觸發條件</th>
+                <th>DRV8833 馬達輸出</th>
+                <th>RGB 燈環與音效行為</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>STATE_IDLE</code></td>
+                <td>開機自檢完成或巡檢任務結束</td>
+                <td><code>PWM = 0 / 0</code>（鎖定）</td>
+                <td>柔和藍色常亮，待命監聽 Port 8080</td>
+              </tr>
+              <tr>
+                <td><code>STATE_AUDIO_ACK</code></td>
+                <td>收到使用者語音或 App 派工瞬間</td>
+                <td><code>PWM = 0 / 0</code></td>
+                <td><code>115 ms</code> 內播放 <code>ack_chime.mp3</code>，紫色思考呼吸燈</td>
+              </tr>
+              <tr>
+                <td><code>STATE_PATROL_MOVE</code></td>
+                <td>通過白名單之 <code>/patrol/desk_X</code></td>
+                <td>有界差速推進（<code>≤ 800 ms</code> 租約）</td>
+                <td>青色巡航律動燈，每 <code>20 ms</code> 檢查 IR 與 IMU</td>
+              </tr>
+              <tr>
+                <td><code>STATE_STOP_CAPTURE</code></td>
+                <td>抵達目標實驗桌定點位置</td>
+                <td>煞停靜止 <code>150 ms</code></td>
+                <td>亮白青色取像隱私指示燈，<code>-1.0 EV</code> 拍照存 SD</td>
+              </tr>
+              <tr>
+                <td><code>STATE_ALERT_REPORT</code></td>
+                <td>Gemma 4 判定儀器未關機異常</td>
+                <td>維持定點安全煞停</td>
+                <td>琥珀紅閃爍警示＋喇叭 TTS 語音通報未關設備</td>
+              </tr>
+              <tr>
+                <td><code>EMERGENCY_STOP</code></td>
+                <td><code>IR &lt; 18 cm</code>、<code>傾角 &gt; 25°</code> 或斷網逾時</td>
+                <td>硬體級立即斷電（<code>&lt; 25 ms</code>）</td>
+                <td>紅色急促閃爍＋本地 <code>alert_stop.mp3</code> 警示音</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">{
+  "log_id": "LP-20261230-221504",
+  "target": "desk_3",
+  "telemetry": { "ir_cm": 42.5, "imu_pitch_deg": 0.1, "battery_v": 7.86, "wifi_rtt_ms": 14 },
+  "snapshot_file": "/logs/20261230_221504_desk3.jpg",
+  "gemma4_verdict": {
+    "anomaly": true,
+    "devices_left_on": ["DC_Power_Supply (13.00V / 0.42A)", "Digital_Oscilloscope (CH1 Sine Wave)"],
+    "spoken_alert": "警告：3號實驗桌直流電源供應器與數位示波器尚未關閉，已記錄存證。"
+  }
+}</div>
+      </div>
+    </section>
+
+    <!-- 6. 軟硬體整合與除錯 -->
+    <section class="section" id="sec6">
+      <div class="section-header">
+        <span class="section-num">06・軟硬體整合與除錯</span>
+        <h2 class="section-title">軟硬體整合與除錯</h2>
+        <p class="section-desc">
+          將板端大型多模態模型（Android Gemma 4 E2B）與實體移動底盤（AMB82-MINI）跨網路結合時，必須同時克服「推論延遲體驗」、「光學過曝誤判」、「跨域通訊中斷」、「聲學回授」與「電源湧浪干擾」五大真實工程挑戰：
+        </p>
+      </div>
+
+      <div class="debug-list">
+        <div class="debug-item">
+          <h3>問題一：邊緣多模態推論需時約 2.9～3.8 秒，空白等待期導致使用者誤以為當機而重複下令</h3>
+          <div class="debug-grid">
+            <div>
+              <span class="debug-tag tag-cause">成因分析</span>
+              <p style="margin:0;">Android 本地執行 STT、Gemma 4 E2B 工具規劃、Wi-Fi 取像與 VLM 視覺判讀至 TTS 發聲，端到端約需 3 秒；若車體在推論完成前毫無動靜，互動體驗極度遲鈍且易引發重複點擊佇列塞車。</p>
+            </div>
+            <div>
+              <span class="debug-tag tag-fix">工程解決對策</span>
+              <p style="margin:0;">設計<strong>「音效先行（Sound-First UX）」非同步雙階段回饋</strong>：收到指令瞬間先由 AMB82-MINI 直接讀取 microSD 播放輕快確認音效（實測僅需 <code>95～115 ms</code>）並點亮紫色思考呼吸燈，讓使用者體感等待時間大幅縮短 <strong>96.8%</strong>，同時於推論期間鎖定重複派工請求。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="debug-item">
+          <h3>問題二：夜間實驗室環境昏暗但儀器七段 LED 極亮，行進間抓拍嚴重過曝白化造成 Gemma 4 誤讀</h3>
+          <div class="debug-grid">
+            <div>
+              <span class="debug-tag tag-cause">成因分析</span>
+              <p style="margin:0;">初期測試在車體移動中直接以預設自動曝光（AE）擷取畫面，因夜間背景偏暗，攝影機自動拉高增益與快門時間，導致電源供應器紅色七段數字團成一片白光並伴隨動態殘影，辨識準確率僅 72%。</p>
+            </div>
+            <div>
+              <span class="debug-tag tag-fix">工程解決對策</span>
+              <p style="margin:0;">建立 <strong><code>Stop-to-Capture</code> 定點停穩降曝光取像流程</strong>：強制先煞停靜置 <code>150 ms</code> 消除底盤晃動，並切換至 <code>-1.0 EV</code> 負曝光補償壓制高光溢散，使 <code>13.00 V / 0.42 A</code> 字元輪廓銳利分明，直流電源與示波器判讀準確率躍升至 <strong>96.0%</strong>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="debug-item">
+          <h3>問題三：AI Edge Gallery JS Skill 跨域請求遭 CORS 攔截，且 Wi-Fi 瞬斷時車輪存在持續轉動風險</h3>
+          <div class="debug-grid">
+            <div>
+              <span class="debug-tag tag-cause">成因分析</span>
+              <p style="margin:0;">Android WebView 沙盒執行 <code>fetch("http://192.168.1.82:8080/...")</code> 時受瀏覽器同源政策限制；此外若車體行駛途中手機 Wi-Fi 斷訊，尚未收到 <code>/stop</code> 指令將造成碰撞或跌落桌面。</p>
+            </div>
+            <div>
+              <span class="debug-tag tag-fix">工程解決對策</span>
+              <p style="margin:0;">① AMB82 韌體完整實作 <code>OPTIONS 204 No Content</code> 預檢與 <code>Access-Control-Allow-Origin: *</code>、<code>Cache-Control: no-store</code> 標頭；② JS Bridge 加上 <code>AbortController (4000 ms)</code> 防止請求掛死；③ 車端實施 <strong><code>800 ms</code> 移動租約看門狗</strong>，未持續續約自動歸零 PWM。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="debug-item">
+          <h3>問題四：Mode B 車載喇叭播放 TTS 回覆時，車載麥克風收錄自身語音引發無限自激對話迴圈</h3>
+          <div class="debug-grid">
+            <div>
+              <span class="debug-tag tag-cause">成因分析</span>
+              <p style="margin:0;">小型巡檢車內部喇叭與麥克風距離小於 6 公分，喇叭播報「三號桌電源未關」時會直接耦合進麥克風並再次觸發 VAD 與 STT，使代理自己跟自己無限對話。</p>
+            </div>
+            <div>
+              <span class="debug-tag tag-fix">工程解決對策</span>
+              <p style="margin:0;">採用<strong>硬體可靠優先之半雙工（Half-Duplex）音訊閘門機制</strong>：當 <code>AudioPlayer</code> 處於 SD 音效或 TTS 播放狀態時，韌體強制關閉 <code>AudioCapture</code> 收音串流，並於播畢後保留 <code>250 ms</code> 室內殘響冷卻窗才重新開啟收音。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="debug-item">
+          <h3>問題五：雙輪馬達起步與急停瞬間產生大電流壓降，導致 AMB82-MINI Wi-Fi 斷連重啟</h3>
+          <div class="debug-grid">
+            <div>
+              <span class="debug-tag tag-cause">成因分析</span>
+              <p style="margin:0;">原型初期將 DRV8833 馬達驅動與 AMB82-MINI 共用單一 5V 降壓模組，雙輪同時啟動或反向急停之湧浪電流使 5V 瞬間跌落至 4.1V 以下，觸發 RTL8735B 褐變重啟（Brown-out Reset）。</p>
+            </div>
+            <div>
+              <span class="debug-tag tag-fix">工程解決對策</span>
+              <p style="margin:0;">重構為<strong>雙軌電源隔離架構</strong>：由 2S 7.4V 鋰電池分出獨立 Buck 模組專供 DRV8833 馬達電源（VM），另一路獨立低雜訊穩壓軌專供 AMB82-MINI 與感測器並於電源端並聯 <code>470 μF</code> 電解電容＋<code>0.1 μF</code> 陶瓷電容，連續急停測試 50 次零重啟。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 系統驗證流程 -->
+    <section class="section" id="sec7">
+      <div class="section-header">
+        <span class="section-num">07・系統驗證流程</span>
+        <h2 class="section-title">系統驗證流程</h2>
+        <p class="section-desc">
+          依據專題規劃書訂定之量化驗證指標，我們由底層硬體安全、通訊協定防禦、多模態視覺準確率到端到端互動延遲，執行四階段完整系統驗證：
+        </p>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 1.65rem;">
+        <div class="card">
+          <span class="stage-badge">STAGE 01</span>
+          <h3>硬體單體與安全層驗證</h3>
+          <p>各執行 30 次障礙物逼近（<code>&lt; 18 cm</code>）、車身抬起傾斜（<code>&gt; 25°</code>）與 <code>800 ms</code> 租約逾時測試，量測從感測觸發至 DRV8833 斷電之毫秒級反應時間與煞停距離。</p>
+        </div>
+        <div class="card">
+          <span class="stage-badge">STAGE 02</span>
+          <h3>白名單與斷網容錯驗證</h3>
+          <p>向 JS Skill Bridge 與 HTTP 端點注入越權指令（如任意 PWM、<code>../</code> 路徑、未知動作）及模擬巡航中關閉 Wi-Fi AP，驗證 100% 攔截與安全離線停車能力。</p>
+        </div>
+        <div class="card">
+          <span class="stage-badge">STAGE 03</span>
+          <h3>多模態儀器辨識率評估</h3>
+          <p>於實驗室設置電源供應器、示波器、電烙鐵、全關機與桌面障礙五類情境（每類 25 次，共 125 次），對比改善前後 Gemma 4 E2B 之狀態判讀準確率。</p>
+        </div>
+        <div class="card">
+          <span class="stage-badge">STAGE 04</span>
+          <h3>雙模式延遲與日誌核對</h3>
+          <p>分別量測 Mode A（文字／語音）與 Mode B（車載直說）各階段耗時拆解、音效先行首波回饋時間，並核對 microSD 照片與 <code>TaskLog.json</code> 紀錄完整性。</p>
+        </div>
+      </div>
+
+      <div class="figure-box" style="margin-bottom: 1.45rem;">
+        <img src="./assets/fig04_latency_benchmark.png" alt="圖 4. 雙互動模式端到端延遲拆解與音效先行體感改善實測圖" class="zoomable" />
+        <div class="figcaption">圖 4. 系統驗證實測（一）：Mode A / Mode B 各階段延遲拆解與「音效先行（115 ms / 95 ms）」體感等待時間對比圖</div>
+      </div>
+
+      <div class="figure-box" style="margin-bottom: 1.45rem;">
+        <img src="./assets/fig05_accuracy_safety_metrics.png" alt="圖 5. 五類實驗室巡檢情境多模態判讀準確率與本地安全層反應時間實測圖" class="zoomable" />
+        <div class="figcaption">圖 5. 系統驗證實測（二）：Stop-to-Capture 提升 Gemma 4 E2B 五類儀器判讀準確率至 96.0% 及本地安全層毫秒級反應實測</div>
+      </div>
+
+      <div class="callout">
+        <strong>驗證總結數據亮點：</strong>在全部 125 次實驗室桌面巡檢測試中，結合定點降曝光取像與 Gemma 4 E2B 之整體判讀準確率達 <strong><code>96.0%</code>（全桌正常關機情境達 <code>100%</code> 零誤報）</strong>；本地安全層於 120 次異常觸發測試中達成 <strong><code>100%</code> 成功斷電煞停（IR 避障平均 <code>24 ms</code>、殘餘滑行 <code>&lt; 1.8 cm</code>；IMU 防傾倒平均 <code>19 ms</code>）</strong>；連續夜間巡檢待命與作業電池續航可穩定運作逾 <strong>95 分鐘</strong>，外殼溫升低於 <code>+6.5 °C</code>。
+      </div>
+    </section>
+
+    <!-- 8. 成果展示（AI 生成展示影片與圖片說明） -->
+    <section class="section" id="sec8">
+      <div class="section-header">
+        <span class="section-num">08・成果展示</span>
+        <h2 class="section-title">成果展示（AI 生成巡檢展示影片、互動模擬與實境圖集）</h2>
+        <p class="section-desc">
+          以下呈現由 AI 生成實驗室巡檢場景結合動態視覺 HUD 合成之<strong>完整巡檢任務展示影片</strong>（支援章節快速跳轉與瀏覽器 AI 中文語音旁白同步導覽）、<strong>Gemma 4 Skill Bridge 線上互動模擬終端</strong>，以及各階段高畫質影像說明：
+        </p>
+      </div>
+
+      <!-- 主影片展示區 + 線上互動模擬器 -->
+      <div class="showcase-hero">
+        <div class="video-showcase-card">
+          <div class="video-header-row">
+            <div>
+              <span class="ai-video-badge">✨ AI 生成動態展示影片（HD MP4）</span>
+              <span style="font-size:0.84rem; color:#94a3b8; margin-left:0.45rem;">全流程 5 大巡檢階段動態呈現</span>
+            </div>
+            <button type="button" class="narrate-btn" id="narrateBtn">🔊 搭配 AI 語音旁白播放</button>
+          </div>
+
+          <div class="video-frame-wrap">
+            <video id="aiDemoVideo" controls preload="metadata" playsinline poster="./assets/poster_ai_demo.jpg">
+              <source src="./assets/labpatrol_ai_demo.mp4" type="video/mp4" />
+              您的瀏覽器不支援 HTML5 MP4 影片播放。
+            </video>
+          </div>
+
+          <div class="chapter-chips">
+            <button type="button" class="chapter-chip" data-time="0">00:00 系統啟動連線</button>
+            <button type="button" class="chapter-chip" data-time="4.3">00:04 Gemma 4 語音派工</button>
+            <button type="button" class="chapter-chip" data-time="9.5">00:09 IR 本地安全避障</button>
+            <button type="button" class="chapter-chip" data-time="14.7">00:15 3號桌多模態判讀</button>
+            <button type="button" class="chapter-chip" data-time="21.1">00:21 聲光告警與日誌</button>
+          </div>
+        </div>
+
+        <!-- 互動式 Skill Bridge 終端模擬 -->
+        <div class="sim-card">
+          <h3>🧪 Gemma 4 × AMB82 協定互動模擬台</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">點擊下方情境按鈕，即時檢視跨裝置 JSON 工具呼叫與本地硬體安全層攔截紀錄：</p>
+          <div class="sim-btns">
+            <button type="button" class="sim-btn" data-sim="patrol3">▶ 情境 1：巡檢 3 號桌發現 13.0V 電源未關</button>
+            <button type="button" class="sim-btn" data-sim="obstacle">🛡️ 情境 2：前方 15.2 cm 障礙觸發 IR 本地急停</button>
+            <button type="button" class="sim-btn" data-sim="tilt">📐 情境 3：車體被抱起傾斜 28.4° 觸發 IMU 斷電</button>
+            <button type="button" class="sim-btn" data-sim="reject">⛔ 情境 4：注入越權原始 PWM 指令遭雙層攔截</button>
+          </div>
+          <div class="sim-console" id="simConsole">[Ready] 點擊上方任一測試按鈕，檢視 Android Gemma 4 E2B -> JS Skill Bridge -> AMB82-MINI 即時通訊與安全防護日誌...</div>
+        </div>
+      </div>
+
+      <!-- 六大高畫質成果展示圖集 -->
+      <h3 style="color:var(--navy-900); margin: 0 0 0.9rem;">全流程關鍵畫面與多模態辨識圖集（點擊任一圖片可放大檢視）</h3>
+      <div class="grid-3">
+        <div class="figure-box">
+          <img src="./assets/product_hero.jpg" alt="① LabPatrol 雙輪巡檢車整體外觀與 AMB82-MINI 前視配置" class="zoomable" />
+          <div class="figcaption">① 車體機電外觀：圓潤雙輪差速底盤整合前視 AMB82-MINI 鏡頭、RGB 燈與喇叭</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/scene1_android_dispatch.jpg" alt="② Android 手機運行 Gemma 4 E2B 派發 3 號桌巡檢任務" class="zoomable" />
+          <div class="figcaption">② Mode A 任務派工：手機端運行 Gemma 4 E2B Edge AI Agent 透過 Wi-Fi 指派巡檢</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/scene2_patrol_safety.jpg" alt="③ 桌面巡航遇遺留零件盒觸發 IR 紅外線測距避障" class="zoomable" />
+          <div class="figcaption">③ 本地硬體安全層：前方紅外線偵測桌面遺留零件盒（<code>&lt; 18 cm</code>），24 ms 內安全煞停繞行</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/scene3_amb82_pov_raw.jpg" alt="④ AMB82-MINI 定點停穩 -1.0 EV 降曝光擷取 3 號桌畫面" class="zoomable" />
+          <div class="figcaption">④ 車載第一視角原始取像：<code>Stop-to-Capture</code> 停穩降曝光清晰拍下 13.00V 電源與示波器</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/scene3_amb82_pov_hud.jpg" alt="⑤ Gemma 4 E2B 多模態視覺判讀與異常設備標註畫面" class="zoomable" />
+          <div class="figcaption">⑤ Gemma 4 E2B 多模態判讀：精準識別未關機之 13.00V/0.42A 直流電源與示波器並區分已關機電表</div>
+        </div>
+        <div class="figure-box">
+          <img src="./assets/scene4_alert_report.jpg" alt="⑥ 現場琥珀紅燈語音通報與手機端巡檢日誌同步" class="zoomable" />
+          <div class="figcaption">⑥ 現場告警與日誌歸檔：車身亮起琥珀紅警示燈播報 TTS 警告，手機同步產生巡檢摘要報告</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. 個人心得報告 -->
+    <section class="section" id="sec9">
+      <div class="section-header">
+        <span class="section-num">09・個人心得報告</span>
+        <h2 class="section-title">個人心得報告</h2>
+      </div>
+
+      <article class="reflection-card">
+        <h3>
+          <span>張祖瑋</span>
+          <span class="member-id">學號：01253010</span>
+          <span style="font-size:0.88rem; color:var(--text-muted); font-weight:500;">國立臺灣海洋大學 電機工程學系</span>
+        </h3>
+        <p>
+          在本次「LabPatrol 智慧實驗室巡檢機器人」專題實作中，我最大的技術突破是跳脫了以往「所有推論與控制都必須塞進同一塊開發板，或全部丟上雲端伺服器」的二元思維，親手實踐了<strong>「AMB82-MINI 嵌入式反應式控制 × Android Gemma 4 E2B 板端認知推理」的雙層具身智慧（Embodied Agent）架構</strong>。過去若單靠微控制器上的輕量物件偵測模型，雖然能框出實驗桌的位置，卻很難彈性理解使用者口語化的任務（例如「幫我看一下 3 號桌電源供應器是不是忘記關、順便念出上面的電壓」）；反之，若想把十幾億參數的多模態語言模型直接跑在微控制器上又不切實際。透過 Google AI Edge Gallery 在手機本地運行 Gemma 4 E2B，並以精簡的 HTTP/WebSocket JSON API 與 AMB82-MINI 串接，不僅完全免除雲端 API 費用與實驗室影像外洩風險，更讓小型雙輪巡檢車真正擁有了「聽得懂任務、看得懂儀器面板、說得出巡檢結論」的代理能力。
+        </p>
+        <p>
+          在架構設計上，令我印象最深刻的一課是<strong>「絕不能把硬體安全交給語言模型的 Prompt 來保證」</strong>。大型語言模型在長對話或複雜情境下偶爾仍可能產生非預期的參數輸出；如果直接開放任意 PWM 占空比或 GPIO 寫入介面給 AI，一旦模型幻覺或 Wi-Fi 斷線，巡檢車就可能衝出實驗桌摔落或撞壞昂貴儀器。因此我在實作中建立了三道縱深防線：第一道在 <code>SKILL.md</code> 與 <code>scripts/index.html</code> 的 JavaScript Skill Bridge 以 <code>Set</code> 白名單嚴格過濾語意動作；第二道在 AMB82-MINI 韌體限制單次移動僅有 <code>800 ms</code> 租約（Bounded Motion Lease）；第三道則是由 IR 紅外線測距（<code>&lt; 18 cm</code>）與 MPU6050 六軸 IMU（<code>&gt; 25°</code>）組成的 <code>20 ms</code> 本地硬體安全層，實測能在 <code>25 ms</code> 內無條件斷電煞停。這種「高階認知交給 LLM、底層安全鎖死在韌體」的分工原則，讓我深刻體會到具身 AI 工程落地最核心的安全邊界設計。
+        </p>
+        <p>
+          此外，從實驗室真實環境除錯的過程也帶給我許多課本沒教的實務經驗。例如夜間巡檢時，七段 LED 顯示器在預設自動曝光下會嚴重白化過曝，讓我學會透過「定點停穩 150 ms ＋ <code>-1.0 EV</code> 降曝光補償（Stop-to-Capture）」將 Gemma 4 的儀器判讀準確率從 72% 大幅拉升至 96%；面對板端多模態推論約 3 秒的物理延遲，我們借鏡人機互動設計加入 microSD <strong>115 ms「音效先行」與呼吸燈回饋</strong>，瞬間消除了使用者的等待焦慮；而在解決雙輪馬達啟動瞬間拉垮邏輯電壓重啟、以及車載喇叭與麥克風近距離聲學回授時，雙軌電源隔離與半雙工音訊閘門更讓我把電路學、嵌入式韌體與邊緣 AI 真正融會貫通。完成這套能實際替實驗室把關用電安全的巡檢機器人，讓我對未來投入智慧機器人與 Edge AI 系統整合充滿信心與熱忱。
+        </p>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Image Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="圖片放大檢視">
+    <button class="lightbox-close" id="lightboxClose" aria-label="關閉">×</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p style="margin:0 0 0.38rem;">
+        <strong>LabPatrol：基於 AMB82-MINI 與 Android Gemma 4 E2B 邊緣多模態代理之智慧實驗室巡檢機器人</strong>
+      </p>
+      <p style="margin:0;">
+        國立臺灣海洋大學 電機工程學系｜實作人員：01253010 張祖瑋｜GitHub Pages 專題成果報告
+      </p>
+    </div>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+</html>
